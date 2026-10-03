@@ -94,9 +94,17 @@ export function spawnFE(txt, bad = false) {
   setTimeout(() => el.remove(), 1400);
 }
 
+/** HUD money: exact up to 999,999, then 1.23M / 4.5B so the one-row HUD fits a 360px phone. */
+export function fmtMoneyHud(n) {
+  n = Number(n || 0);
+  if (n < 1e6) return n.toLocaleString();
+  const [d, u] = n >= 1e12 ? [1e12, 'T'] : n >= 1e9 ? [1e9, 'B'] : [1e6, 'M'];
+  return (n / d).toFixed(n / d >= 100 ? 1 : 2) + u;
+}
+
 export function updateUI() {
   const setTxt = (id, v) => { const el = getEl(id); if (el) el.innerText = v; };
-  setTxt('money', Number(G.money || 0).toLocaleString());
+  setTxt('money', fmtMoneyHud(G.money));
   setTxt('rating', G.rating);
   setTxt('prestige', G.prestigeLevel);
   setTxt('rval', G.rating);
