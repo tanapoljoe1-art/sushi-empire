@@ -6,7 +6,7 @@ const TIPS = {
   cook: {
     anchor: '#cookBtn',
     title: 'ทำซูชิ',
-    body: 'กดปุ่มทองเพื่อเริ่มทำ · แตะอีกครั้งตอนวงเขียว = Perfect!',
+    body: 'กดปุ่ม "ทำซูชิ" สีแดงเพื่อเริ่มทำ · แตะอีกครั้งตอนวงเขียว = Perfect!',
     place: 'top',
   },
   serve: {

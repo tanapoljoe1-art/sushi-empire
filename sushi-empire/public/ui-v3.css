@@ -238,3 +238,6 @@ header.hud .chip{padding:6px 9px;font-size:12px;gap:3px;border-radius:13px;backg
 .today-strip .rival-bar{margin:6px 0;}
 .today-strip .rival-banner{position:relative;}
 .today-strip .rival-claim{position:absolute;right:12px;bottom:10px;width:auto;margin:0;padding:5px 12px;font-size:11.5px;border-radius:10px;}
+/* coach tips wait until a popup is closed instead of stacking on top of it */
+body:has(.mbg.vis) .coach-tip{display:none!important;}
+.coach-tip{background:linear-gradient(170deg,#1c2850,#0f1630);border:1px solid var(--rim2);border-radius:18px;}
