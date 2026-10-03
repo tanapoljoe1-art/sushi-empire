@@ -30,6 +30,11 @@ export function goTab(t) {
   const pg = getEl('pg-' + t);
   if (pg) pg.classList.add('on');
 
+  // Keep the bottom-nav highlight on the group that owns this tab — callers
+  // like prestige → main used to leave the old group lit.
+  document.querySelectorAll('.bntab').forEach(b => b.classList.remove('on'));
+  getEl(BNAV_MAP[t] || 'bnt-main')?.classList.add('on');
+
   // Show/hide cook button — only visible on main tab
   const cookWrap = getEl('cookWrap');
   if (cookWrap) cookWrap.style.display = t === 'main' ? '' : 'none';

@@ -612,6 +612,32 @@ try {
   ok('T3 pause freezes customer anger', p1 === p0, `${p0}→${p1}`);
   ok('T4 anger rises unpaused (~3%/s at Lv1)', p2 - p1 >= 5 && p2 - p1 <= 20, `${p1}→${p2}`);
 
+  // Every dish needs its own emoji — the order bubble names the dish by emoji alone.
+  const dishEmoji = await page.evaluate(async () => {
+    const d = await import('/src/data.js');
+    return [...d.MENUS.map(m => m.emoji), ...d.FUSION_RECIPES.map(r => r.emoji)];
+  });
+  ok('T5 dish emoji unique (menus + fusion)', new Set(dishEmoji).size === dishEmoji.length, dishEmoji.join(''));
+
+  // Branch-only AFK income must still show the welcome-back modal
+  await seed({
+    level: 10, money: 1000, autoChef: false, lastSave: Date.now() - 2 * 3600e3,
+    branches: [{ id: 'main', owned: true }, { id: 'mall', owned: true }],
+  });
+  const afk = await page.evaluate(() => ({
+    vis: document.getElementById('idleModal').classList.contains('vis'),
+    amt: document.getElementById('idleAmt').innerText,
+  }));
+  ok('T6 AFK branch income shows modal', afk.vis && /\+[1-9]/.test(afk.amt), JSON.stringify(afk));
+  await page.evaluate(() => window.closeIdle());
+
+  // Prestige returns to main with the bottom nav on ร้าน
+  await seed({ level: 25, money: 9e6 });
+  await page.evaluate(() => { window.goTab('prest'); window.doPrestige(); });
+  await page.waitForTimeout(1200);
+  const lit = await page.evaluate(() => [...document.querySelectorAll('.bntab.on')].map(b => b.id).join(','));
+  ok('T7 bottom nav follows goTab after prestige', lit === 'bnt-main', lit);
+
   // ── S. Desktop full click tabs ───────────────────────────────────────────
   await page.setViewportSize({ width: 1280, height: 800 });
   await seed({ level: 20, money: 100000 });

@@ -386,13 +386,11 @@ export function load() {
     }
 
     // Idle earnings while away (after caps so AFK pay matches live balance)
+    // One welcome-back modal for both sources — branch pay used to land silently.
     const elapsed = (Date.now() - G.lastSave) / 1000;
-    if (elapsed > 30 && G.autoChef) {
-      _applyIdleEarnings(elapsed);
-    }
-    if (elapsed > 60) {
-      _applyBranchIdleEarnings(elapsed);
-    }
+    const chefEarn   = elapsed > 30 && G.autoChef ? _applyIdleEarnings(elapsed) : 0;
+    const branchEarn = elapsed > 60 ? _applyBranchIdleEarnings(elapsed) : 0;
+    if (chefEarn + branchEarn > 0) _showIdleModal(elapsed, chefEarn, branchEarn);
   } catch (e) {
     console.error('Save load error:', e);
   }
@@ -509,11 +507,11 @@ function _idleIncomeMult() {
 
 function _applyIdleEarnings(elapsed) {
   const m  = MENUS.find(x => x.id === G.menu);
-  if (!m) return;
+  if (!m) return 0;
   const br = BRANCHES.find(b => b.id === G.activeBranch);
   const spd = G.speedMult + G.prestigeSpeedBonus + (G.staffSpeedBonus || 0);
   const cycles = Math.floor(elapsed / (m.time / 1000 / spd));
-  if (cycles <= 0) return;
+  if (cycles <= 0) return 0;
 
   // Effective ingredient cost (Rice Master skill)
   const need = { ...m.ing };
@@ -523,7 +521,7 @@ function _applyIdleEarnings(elapsed) {
   const maxCycles = keys.length
     ? Math.min(cycles, ...keys.map(k => Math.floor((G.ing[k] || 0) / need[k])))
     : cycles;
-  if (maxCycles <= 0) return;
+  if (maxCycles <= 0) return 0;
 
   let earn = Math.round(
     maxCycles * m.price * G.level * (br ? br.mult : 1)
@@ -538,14 +536,25 @@ function _applyIdleEarnings(elapsed) {
 
   G.money += earn;
   keys.forEach(k => G.ing[k] = Math.max(0, (G.ing[k] || 0) - need[k] * maxCycles));
+  return earn;
+}
 
-  document.getElementById('idleAmt').innerText  = `+${earn.toLocaleString()} ฿`;
-  document.getElementById('idleTime').innerText = `ไม่อยู่ ${Math.floor(elapsed / 60)} นาที`;
+function _showIdleModal(elapsed, chefEarn, branchEarn) {
+  const src = [];
+  if (chefEarn > 0)   src.push(`เชฟ AI +${chefEarn.toLocaleString()} ฿`);
+  if (branchEarn > 0) src.push(`สาขาอื่น +${branchEarn.toLocaleString()} ฿`);
+  const mins = Math.floor(elapsed / 60);
+  document.getElementById('idleAmt').innerText  = `+${(chefEarn + branchEarn).toLocaleString()} ฿`;
+  document.getElementById('idleSrc').innerText  = src.join(' · ');
+  document.getElementById('idleTime').innerText = mins >= 60
+    ? `ไม่อยู่ ${Math.floor(mins / 60)} ชม. ${mins % 60} นาที`
+    : `ไม่อยู่ ${mins} นาที`;
   document.getElementById('idleModal').classList.add('vis');
 }
 
 function _applyBranchIdleEarnings(elapsed) {
   const idleM = _idleIncomeMult();
+  let total = 0;
   G.branches.forEach(b => {
     if (!b.owned || b.id === G.activeBranch) return;
     const bd = BRANCHES.find(x => x.id === b.id);
@@ -557,8 +566,12 @@ function _applyBranchIdleEarnings(elapsed) {
       const mood = (G.staff[mid].mood ?? 100) / 100;
       m *= 1.2 + lv * 0.08 * (0.5 + 0.5 * mood);
     }
-    G.money += Math.round(bd.idleRate * (elapsed / 60) * m);
+    // same formula as the live 1 s branch tick in main.js (incl. Outpost bonus)
+    const earn = Math.round(bd.idleRate * (elapsed / 60) * m * (1 + (G.branchIdleBonus || 0)));
+    G.money += earn;
+    total += earn;
   });
+  return total;
 }
 
 export function closeIdle() {

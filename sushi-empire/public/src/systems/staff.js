@@ -157,7 +157,7 @@ export function renderStaff() {
   if (G.staffPatBonus    > 0) bonuses.push(`😊 ความอดทน +${(G.staffPatBonus * 100).toFixed(0)}%`);
   if (G.staffIncomeBonus > 0) bonuses.push(`💰 รายได้ +${(G.staffIncomeBonus * 100).toFixed(0)}%`);
   if (G.staffStreakGuard)     bonuses.push('🛡️ Streak Guard');
-  if (G.staffOmakaseBonus)   bonuses.push('🍮 Omakase Bonus');
+  if (G.staffOmakaseBonus)   bonuses.push('🍱 Omakase Bonus');
   if (G.staffExtraRating)    bonuses.push('⭐ +1 Rating/เสิร์ฟ');
   if (G.staffRiceDiscount)   bonuses.push('🍚 ข้าวลด 1/จาน');
   if (G.staffSpeedBurst)     bonuses.push('⚡ Speed Burst ทุก 5 เสิร์ฟ');

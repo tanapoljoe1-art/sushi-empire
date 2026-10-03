@@ -906,7 +906,7 @@ export function switchBranch(id) {
   G.activeBranch = id;
   G.cooking = false; G.plateReady = false;
   cancelAnimationFrame(cookInt);
-  getEl('cookBtn').disabled = false;
+  setCookBtnIdle();
   resetPlate();
   getEl('serveBtn').classList.remove('vis');
   getEl('ringWrap').style.display = 'none';
@@ -915,7 +915,7 @@ export function switchBranch(id) {
   updateUI();
   renderBr();
   save();
-  toast('📍 สลักสาขาแล้ว!');
+  toast('📍 สลับสาขาแล้ว!');
 }
 
 // Simple world map of branches (positions are art-directed, not geo)
