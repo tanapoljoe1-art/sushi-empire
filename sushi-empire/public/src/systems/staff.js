@@ -175,7 +175,7 @@ export function renderStaff() {
     const info    = (G.staff || {})[s.id];
     const hired   = info && info.hired;
     const lv      = (info && info.level) || 0;
-    const mood    = (info && info.mood  != null ? info.mood : 100);
+    const mood    = Math.round(info && info.mood != null ? info.mood : 100); // mood decays in 0.3 steps — never show raw floats
     const locked  = s.unlockLv > G.level && !hired;
     const maxed   = lv >= s.levels.length;
     const baseCost = s.levels[0].cost;

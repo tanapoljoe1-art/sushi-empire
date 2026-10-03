@@ -216,7 +216,7 @@ try {
     bootExports.goTab && bootExports.cook && bootExports.initTitleScreen,
     JSON.stringify(bootExports),
   );
-  ok('A2 version 1.6.x', /v1\.6/.test(await page.locator('.ts-ver').innerText()));
+  ok('A2 version 1.7.x', /v1\.7/.test(await page.locator('.ts-ver').innerText()));
 
   if (await page.locator('#btnNewGame').isVisible()) await page.locator('#btnNewGame').click();
   await page.waitForTimeout(600);
