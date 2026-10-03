@@ -2,7 +2,7 @@
 import { G, load, save } from './core/state.js';
 // save export/import re-exported via nav
 import { MENUS, FUSION_RECIPES, BRANCHES } from './data.js';
-import { getEl } from './core/dom.js';
+import { getEl, isGamePaused } from './core/dom.js';
 import { startGameBg } from './ui/background.js';
 import { updateUI, renderUpgrades, renderIngredients, updateEarnPreview, selMenu, initInfoCarousel } from './ui/render.js';
 import { spawnSteam, updateKitchenTheme } from './ui/kitchen-scene.js';
@@ -121,8 +121,15 @@ document.addEventListener('keydown', _kickAudio, { once: true });
 
 // ── Periodic intervals ────────────────────────────────────────────────────────
 
-// Auto-save every 10 s
+// Auto-save every 10 s (save() itself skips while the title screen is up)
 setInterval(() => { if (settings.autosave) save(); }, 10000);
+
+// Save when the tab is hidden or closed — autosave alone loses up to 10 s.
+const _saveOnLeave = () => { if (settings.autosave) save(); };
+window.addEventListener('pagehide', _saveOnLeave);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') _saveOnLeave();
+});
 
 // Fish spoil tension (high stock of perishables)
 setInterval(tickSpoil, 45000);
@@ -151,6 +158,7 @@ setInterval(() => {
 
 // Staff mood decay every 30 s
 setInterval(() => {
+  if (isGamePaused()) return;
   const anyHired = Object.keys(G.staff || {}).some(id => G.staff[id] && G.staff[id].hired);
   if (!anyHired) return;
   Object.values(G.staff || {}).forEach(info => {

@@ -4,7 +4,7 @@
 // explicit on purpose.
 import { G, save } from '../core/state.js';
 import { EVENTS, BRANCHES, MENUS } from '../data.js';
-import { getEl } from '../core/dom.js';
+import { getEl, isGamePaused } from '../core/dom.js';
 import { toast, updateUI } from '../ui/render.js';
 import { renderQ, checkAch, spawnQueue, allocCustomerId, clearCustomerTimer, trackQuestProgress } from './game.js';
 import { startContextChallenge } from './context-mg.js';
@@ -183,6 +183,7 @@ export function tickEventScheduler() {
 
   if (G.activeEvent) return;
   if (document.querySelector('.mbg.vis')) return;
+  if (isGamePaused()) return;
 
   const now = Date.now();
   if (now < G.nextEventAt) return;
@@ -322,7 +323,8 @@ export function chooseEventOption(idx) {
     showEventBanner();
     clearInterval(eventCountdown);
     eventCountdown = setInterval(() => {
-      G.eventTimeLeft--;
+      if (isGamePaused()) return;
+    G.eventTimeLeft--;
       const el = getEl('evTimer');
       if (el) el.innerText = G.eventTimeLeft + 's';
       updateEventForecastUI();
@@ -360,6 +362,7 @@ export function closeEvent() {
   if (ev.id === 'rush' && G.decoRushBonus) G.eventTimeLeft += 30;
   showEventBanner();
   eventCountdown = setInterval(() => {
+    if (isGamePaused()) return;
     G.eventTimeLeft--;
     getEl('evTimer').innerText = G.eventTimeLeft + 's';
     updateEventForecastUI();

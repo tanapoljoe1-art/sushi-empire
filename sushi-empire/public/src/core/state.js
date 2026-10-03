@@ -1,6 +1,7 @@
 // ── Game state & persistence ──────────────────────────────────────────────────
 import { UPGRADES, MENUS, BRANCHES } from '../data.js';
 import { updateUI } from '../ui/render.js';
+import { isTitleVisible } from './dom.js';
 
 /**
  * Economy curve: generous early → soft mid → hard soft-cap late.
@@ -336,7 +337,16 @@ function normalizeLoadedState(parsed) {
 }
 
 // ── Save / Load ───────────────────────────────────────────────────────────────
+// Set right before a reload that replaces the save (new game, delete, import).
+// Without it, the autosave timer or the pagehide save writes the old in-memory
+// state back over the replacement.
+let _savesLocked = false;
+export function lockSaves() { _savesLocked = true; }
+
 export function save() {
+  // Nothing is played on the title screen; boot-time init (daily special,
+  // market…) calling save() there wrote a save before the player's first game.
+  if (_savesLocked || isTitleVisible()) return;
   G.lastSave = Date.now();
   G.saveVersion = SAVE_VERSION;
   localStorage.setItem(SAVE_KEY, JSON.stringify(G));
@@ -487,6 +497,7 @@ export function applyImportData(data) {
   cleaned.saveVersion = SAVE_VERSION;
   cleaned.lastSave = Date.now();
   localStorage.setItem(SAVE_KEY, JSON.stringify(cleaned));
+  lockSaves();
   return cleaned;
 }
 

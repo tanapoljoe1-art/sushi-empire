@@ -7,21 +7,19 @@
 // inside function bodies. Every read below is inside a function, so plain
 // static imports are used throughout (no dynamic import() needed).
 import {
-  G, save, defaultState, SAVE_KEY,
+  G, save, SAVE_KEY, lockSaves,
   exportSaveDownload, exportSaveClipboard, parseImportText, applyImportData,
 } from '../core/state.js';
-import { UPGRADES } from '../data.js';
 import { getEl } from '../core/dom.js';
-import { toast, updateUI, renderUpgrades, renderIngredients, updateEarnPreview } from '../ui/render.js';
+import { toast } from '../ui/render.js';
 import { startTitleBg } from '../ui/background.js';
 import { settings, startBgm, stopBgm, unlockAudio, applyA11yClasses, persistSettings } from './audio.js';
-import { renderStaff, applyAllStaffBonuses } from './staff.js';
-import { renderDeco, applyDecoBonus } from './decoration.js';
-import { renderQuests, renderLB, renderAch, hasUnclaimedQuests, initQuests } from './progress.js';
-import { renderBr, renderPrest, spawnQueue } from './game.js';
-import { renderFusionLab, initFusion } from './fusion.js';
+import { renderStaff } from './staff.js';
+import { renderDeco } from './decoration.js';
+import { renderQuests, renderLB, renderAch, hasUnclaimedQuests } from './progress.js';
+import { renderBr, renderPrest } from './game.js';
+import { renderFusionLab } from './fusion.js';
 import { updateMGHighScores } from './minigames.js';
-import { initStory } from './story.js';
 import { requireFeature, isGroupUnlocked, refreshUnlockUI, FEATURE_UNLOCKS } from './unlocks.js';
 
 export function goTab(t) {
@@ -148,6 +146,14 @@ export function spawnTitleParticles() {
 }
 
 export function initTitleScreen() {
+  // Coming back from "new game": skip the menu the player just left.
+  let skip = false;
+  try { skip = sessionStorage.getItem(SKIP_TITLE_KEY) === '1'; sessionStorage.removeItem(SKIP_TITLE_KEY); } catch (_) {}
+  if (skip) {
+    hideTitle();
+    import('./prestige-skin.js').then(m => m.applyPrestigeSkin(0)).catch(() => {});
+    return;
+  }
   startTitleBg();
   spawnTitleParticles();
   document.querySelectorAll('.ts-btn').forEach((b, i) => {
@@ -222,24 +228,19 @@ export function openAchFromTitle() {
 
 export function titleContinue() { hideTitle(); }
 
+const SKIP_TITLE_KEY = 'SE_skipTitle';
+
+/** Wipe the save and boot fresh through the normal load path (one place builds state). */
+function startFreshGame() {
+  lockSaves();
+  localStorage.removeItem(SAVE_KEY);
+  try { sessionStorage.setItem(SKIP_TITLE_KEY, '1'); } catch (_) {}
+  location.reload();
+}
+
 export function titleNewGame() {
   if (localStorage.getItem(SAVE_KEY)) {
-    showConfirm('🔄', 'เริ่มเกมใหม่?', 'เซฟเดิมจะถูกลบทั้งหมด ไม่สามารถย้อนกลับได้!', 'danger', () => {
-      localStorage.removeItem(SAVE_KEY);
-      Object.assign(G, defaultState());
-      UPGRADES.forEach(u => u.fx(G));
-      applyAllStaffBonuses();
-      applyDecoBonus();
-      initQuests();
-      initStory();
-      initFusion();
-      spawnQueue();
-      updateUI();
-      renderUpgrades();
-      renderIngredients();
-      updateEarnPreview();
-      hideTitle();
-    });
+    showConfirm('🔄', 'เริ่มเกมใหม่?', 'เซฟเดิมจะถูกลบทั้งหมด ไม่สามารถย้อนกลับได้!', 'danger', startFreshGame);
   } else {
     hideTitle();
   }
@@ -247,6 +248,7 @@ export function titleNewGame() {
 
 export function titleDeleteSave() {
   showConfirm('🗑️', 'ลบเซฟ?', 'ข้อมูลทั้งหมดจะหายถาวร ไม่สามารถกู้คืนได้!', 'danger', () => {
+    lockSaves();
     localStorage.removeItem(SAVE_KEY);
     location.reload();
   });
@@ -283,12 +285,7 @@ export function pauseToTitle() {
 
 export function pauseNewGame() {
   closePause();
-  showConfirm('🔄', 'เริ่มเกมใหม่?', 'เซฟเดิมจะถูกลบ — แน่ใจหรือไม่?', 'danger', () => {
-    titleNewGame();
-    const ts = getEl('titleScreen');
-    ts.style.display = 'flex'; ts.classList.remove('out');
-    setTimeout(() => { initTitleScreen(); }, 100);
-  });
+  showConfirm('🔄', 'เริ่มเกมใหม่?', 'เซฟเดิมจะถูกลบ — แน่ใจหรือไม่?', 'danger', startFreshGame);
 }
 
 // ── Confirm dialog ────────────────────────────────────────────────────────────

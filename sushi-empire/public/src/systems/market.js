@@ -2,7 +2,7 @@
 // Note: do not static-import ui/render.js (circular: render → market → render).
 import { G, save, dayKeyUTC } from '../core/state.js';
 import { INGREDIENTS } from '../data.js';
-import { getEl } from '../core/dom.js';
+import { getEl, isGamePaused } from '../core/dom.js';
 
 /** Perishable seafood — can spoil slowly when stock is high */
 const PERISHABLE = new Set(['salmon', 'tuna', 'shrimp', 'uni', 'caviar', 'wagyu', 'egg']);
@@ -64,7 +64,7 @@ export function marketTag(id) {
 
 /** Light spoil: high stock of perishables decays occasionally */
 export function tickSpoil() {
-  if (!G.ing) return;
+  if (!G.ing || isGamePaused()) return;
   ensureFishMarket();
   G.fishMarket.spoilTick = (G.fishMarket.spoilTick || 0) + 1;
   // Every ~90s if interval is 1s from caller, use every 90 ticks — caller uses 45s

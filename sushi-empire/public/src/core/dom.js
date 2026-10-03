@@ -15,3 +15,16 @@ export function escapeHtml(str) {
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
   }[c]));
 }
+
+// True while the title screen is up (not fading out).
+export function isTitleVisible() {
+  const ts = getEl('titleScreen');
+  return !!ts && ts.style.display !== 'none' && !ts.classList.contains('out');
+}
+
+// Game clocks (customer anger, events, story, spoil, mood) stop while the title
+// screen or the pause menu is showing — the pause menu promises a pause — and
+// while the tab is hidden, so customers don't walk out on a player who left.
+export function isGamePaused() {
+  return document.hidden || isTitleVisible() || !!getEl('pauseMenu')?.classList.contains('vis');
+}

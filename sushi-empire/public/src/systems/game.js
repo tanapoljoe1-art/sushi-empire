@@ -6,7 +6,7 @@
 import { G, save, BAL, defaultState, resetForPrestige, applyUpgradeFxWithCaps } from '../core/state.js';
 import { MENUS, INGREDIENTS, BRANCHES, UPGRADES, ACHIEVEMENTS, EVENTS, FUSION_RECIPES, STAFF_DATA } from '../data.js';
 import { activeEvent } from '../core/effects.js';
-import { getEl } from '../core/dom.js';
+import { getEl, isGamePaused } from '../core/dom.js';
 import { toast, spawnFE, renderUpgrades, renderIngredients, updateEarnPreview, updateUI } from '../ui/render.js';
 import {
   showCooking, showPlateReady, resetPlate, spawnSteam, updateKitchenTheme, cameraPunchPerfect,
@@ -317,6 +317,8 @@ export function pickWantedMenu(ctype) {
   return unlocked[~~(Math.random() * unlocked.length)].id;
 }
 
+const PATIENCE_SCALE = 6;
+
 export function spawnQueue() {
   Object.values(angerTimers).forEach(clearInterval);
   angerTimers = {};
@@ -362,9 +364,12 @@ export function spawnQueue() {
     });
   }
 
+  // `pat` is in ms (menu time is ms). A full anger bar (100 ticks) takes
+  // PATIENCE_SCALE × pat — ~31 s for a salmon customer at Lv1. The old
+  // `pat / 100 * 1000` read ms as seconds: ~87 min, so nobody ever walked out.
   G.queue.forEach((cust, i) => {
     const pat = basePatience * (cust.patienceMult || 1) * (1 + i * 0.35);
-    angerTimers[cust.id] = setInterval(() => tickAnger(cust.id), pat / 100 * 1000);
+    angerTimers[cust.id] = setInterval(() => tickAnger(cust.id), pat * PATIENCE_SCALE / 100);
   });
 
   renderQ();
@@ -375,6 +380,7 @@ export function tickAnger(custId) {
   if (idx === -1) return;
   const c = G.queue[idx];
   if (c.state === 'gone' || c.state === 'vip') return;
+  if (isGamePaused()) return;
 
   c.anger = Math.min(100, c.anger + 1);
   if (c.anger >= 65) c.state = 'angry';
@@ -679,7 +685,6 @@ export function serve() {
     if (cust?.isSpy || cust?.ctype === 'spy') {
       G.tempMarketingNerf = 1; // queue size -1
       G.tempMarketingUntil = Date.now() + 60000;
-      G.qSize = Math.max(1, (G.qSize || 1) - 0); // visual only via spawn
       toast('🕵️ สายลับ Tsunami! โฆษณาอ่อน 60 วิ (คิว −1)');
       spawnFE('🕵️ sabotage', true);
     }

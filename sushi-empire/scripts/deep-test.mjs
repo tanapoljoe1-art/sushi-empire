@@ -95,6 +95,7 @@ function teardownServer() {
 }
 
 await ensureServer();
+process.on('exit', teardownServer); // a crash before the try/finally must not orphan the server
 
 const browser = await chromium.launch({ headless: true });
 const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
@@ -188,7 +189,13 @@ async function seed(partial) {
       coachSeen: {},
       battlePass: { season: '', xp: 0, claimed: {}, premiumClaimed: {}, premium: false, lastDay: '' },
     };
-    localStorage.setItem('SE5', JSON.stringify({ ...base, ...p }));
+    const seeded = JSON.stringify({ ...base, ...p });
+    localStorage.setItem('SE5', seeded);
+    // The game saves on pagehide/visibilitychange; re-write after both so the
+    // reload loads the seed (visibilitychange fires after pagehide on reload).
+    const reseed = () => localStorage.setItem('SE5', seeded);
+    window.addEventListener('pagehide', reseed);
+    document.addEventListener('visibilitychange', reseed);
   }, partial);
   await page.reload({ waitUntil: 'networkidle' });
   await ready();
@@ -314,7 +321,11 @@ try {
   await page.evaluate(() => {
     const g = JSON.parse(localStorage.getItem('SE5'));
     g.ach = { s1: true, lv5: true, h_perf1: true };
-    localStorage.setItem('SE5', JSON.stringify(g));
+    const j = JSON.stringify(g);
+    const reseed = () => localStorage.setItem('SE5', j);
+    reseed();
+    window.addEventListener('pagehide', reseed);
+    document.addEventListener('visibilitychange', reseed);
   });
   await page.reload({ waitUntil: 'networkidle' });
   await ready();
@@ -562,6 +573,44 @@ try {
     /TypeError|ReferenceError|SyntaxError|is not a function|Cannot read|undefined is not/i.test(e)
   );
   ok('R1 no fatal pageerrors', fatal.length === 0, fatal.slice(0, 5).join(' || '));
+
+  // ── T. Title / pause / patience (1.6.2) ─────────────────────────────────
+  await page.goto('about:blank'); // leave first: the game saves on pagehide
+  await page.goto(BASE, { waitUntil: 'networkidle' });
+  await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
+  await page.reload({ waitUntil: 'networkidle' });
+  await ready();
+  await page.waitForTimeout(10600); // past one autosave tick, still on title
+  ok('T1 no save written while on title (fresh)', await page.evaluate(() => !localStorage.getItem('SE5')));
+
+  await seed({ level: 7, money: 123456 });
+  await page.evaluate(() => {
+    const t = document.getElementById('titleScreen');
+    t.style.display = 'flex'; t.classList.remove('out');
+    window.titleNewGame();
+  });
+  await page.waitForTimeout(300);
+  await Promise.all([page.waitForEvent('load'), page.evaluate(() => window.confirmOk())]);
+  await ready();
+  await page.waitForTimeout(800);
+  const fresh = await page.evaluate(() => ({
+    money: document.getElementById('money')?.innerText,
+    titleHidden: document.getElementById('titleScreen').classList.contains('out'),
+    flag: sessionStorage.getItem('SE_skipTitle'),
+  }));
+  ok('T2 new game resets + skips title', /^150$/.test(fresh.money) && fresh.titleHidden && !fresh.flag, JSON.stringify(fresh));
+
+  await seed({ level: 1, money: 500 });
+  const fill = () => page.evaluate(() => parseFloat(document.querySelector('#qWrap .afill')?.style.width || 'NaN'));
+  await page.evaluate(() => window.openPause());
+  const p0 = await fill();
+  await page.waitForTimeout(3000);
+  const p1 = await fill();
+  await page.evaluate(() => window.closePause());
+  await page.waitForTimeout(3000);
+  const p2 = await fill();
+  ok('T3 pause freezes customer anger', p1 === p0, `${p0}→${p1}`);
+  ok('T4 anger rises unpaused (~3%/s at Lv1)', p2 - p1 >= 5 && p2 - p1 <= 20, `${p1}→${p2}`);
 
   // ── S. Desktop full click tabs ───────────────────────────────────────────
   await page.setViewportSize({ width: 1280, height: 800 });

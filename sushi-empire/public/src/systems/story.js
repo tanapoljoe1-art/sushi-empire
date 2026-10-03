@@ -1,7 +1,7 @@
 // ── Story Engine ──────────────────────────────────────────────────────────────
 import { G, save } from '../core/state.js';
 import { STORY_CHAPTERS } from '../data.js';
-import { getEl } from '../core/dom.js';
+import { getEl, isGamePaused } from '../core/dom.js';
 import { spawnFE, updateUI, toast } from '../ui/render.js';
 import { setBDot } from './nav.js';
 
@@ -20,6 +20,7 @@ export function initStory() {
 }
 
 export function checkStoryTriggers() {
+  if (isGamePaused()) return;
   initStory();
   STORY_CHAPTERS.forEach(ch => {
     const seen = G.storyData.seenChapters[ch.id];
