@@ -1,5 +1,11 @@
 # Handoff — Sushi Empire (2026-07-21, รอบ 20.1 bugfix audit)
 
+## three.js 0.170 -> 0.187: done on branch `three-r187` (commit f9d2d65, not pushed, 2026-12-13)
+- `package.json` `"three": "^0.187.0"`; `kitchen-scene.js` swaps `Clock` for `Timer` (`update()` then `getElapsed()`).
+- Checked: `npm run build` passes; the kitchen 3D panel renders the same as 0.170 (side by side), no new console error (one 404 was there before too).
+- `npm run test:deep` could not run its browser part: playwright wants chromium headless shell 1228 (`npx playwright install`); its server checks passed.
+- Merge into main = production deploy: the owner's word first.
+
 ## State
 - **version:** `1.6.1` (bugfix after deep audit)
 - Previous feature: 1.6.0 situational caps / fusion cookbook
