@@ -1,10 +1,10 @@
 # Handoff — Sushi Empire (2026-07-21, รอบ 20.1 bugfix audit)
 
-## three.js 0.170 -> 0.187: done on branch `three-r187` (commit f9d2d65, not pushed, 2026-12-13)
+## three.js 0.170 -> 0.187: on main and deployed 2026-12-13 (owner's go)
 - `package.json` `"three": "^0.187.0"`; `kitchen-scene.js` swaps `Clock` for `Timer` (`update()` then `getElapsed()`).
 - Checked: `npm run build` passes; the kitchen 3D panel renders the same as 0.170 (side by side), no new console error (one 404 was there before too).
 - `npm run test:deep` could not run its browser part: playwright wants chromium headless shell 1228 (`npx playwright install`); its server checks passed.
-- Merge into main = production deploy: the owner's word first.
+- **Found while deploying:** the live site serves raw `public/` (`src="/src/main.js"`, no Vite build), so the browser cannot resolve the bare `import('three')` ("Failed to resolve module specifier 'three'"). The 3D kitchen panel never turns on live; the 2D emoji chef shows instead. `socket.io-client` fails the same way. Verified after the deploy: live files match `public/` byte for byte, the game runs, these two warnings were there before. The three version therefore changes nothing on live. Fix (not done, owner to decide): an import map in `public/index.html` pointing `three` at jsdelivr `three@0.187.0`, or have Render run `npm run build` and serve `dist/`.
 
 ## State
 - **version:** `1.6.1` (bugfix after deep audit)
