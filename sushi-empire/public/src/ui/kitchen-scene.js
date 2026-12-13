@@ -141,7 +141,7 @@ async function ensureThree() {
 
     thr = {
       scene, camera, renderer, chef: chefGroup, plate, sushi, steam, steamPhases: phases,
-      trim, key, clock: new THREE.Clock(), host, cooking: false,
+      trim, key, clock: new THREE.Timer(), host, cooking: false,
       baseFov: 42, baseZ: 3.2, punchUntil: 0, punchDur: 280,
     };
     thrReady = true;
@@ -153,7 +153,8 @@ async function ensureThree() {
     const loop = () => {
       if (!thrReady || !thr || thr === 'failed') return;
       thr.anim = requestAnimationFrame(loop);
-      const t = thr.clock.getElapsedTime();
+      thr.clock.update();
+      const t = thr.clock.getElapsed();
       // Chef idle rock / cook shake
       if (thr.cooking) {
         thr.chef.rotation.z = Math.sin(t * 12) * 0.12;
